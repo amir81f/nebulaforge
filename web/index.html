@@ -1,1 +1,145 @@
-<!-- init -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NebulaForge — Interactive Gravity &amp; Spacetime Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="physics.js"></script>
+  <script defer src="audio.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <canvas id="cosmosCanvas" aria-label="Interactive gravity simulation canvas"></canvas>
+
+  <header class="hud-topbar glass-panel">
+    <div class="brand">
+      <span class="brand-orb" aria-hidden="true"></span>
+      <div>
+        <h1>NebulaForge</h1>
+        <p class="subtitle">N-Body Gravity &amp; Spacetime Sandbox</p>
+      </div>
+    </div>
+
+    <div class="preset-strip" role="group" aria-label="Universe presets">
+      <button class="pill-btn active" data-preset="blackhole">Black Hole</button>
+      <button class="pill-btn" data-preset="solar">Solar System</button>
+      <button class="pill-btn" data-preset="binary">Binary Stars</button>
+      <button class="pill-btn" data-preset="galaxy">Galaxy Clash</button>
+      <button class="pill-btn" data-preset="chaos">Chaos Ring</button>
+      <button class="pill-btn" data-preset="slingshot">Slingshot</button>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="telemetry" aria-live="polite">
+        <span id="statBodies">0 bodies</span>
+        <span class="dot">•</span>
+        <span id="statFps">60 fps</span>
+        <span class="dot">•</span>
+        <span id="statZoom">1.0x</span>
+      </div>
+      <button id="btnPause" class="icon-btn primary" title="Pause / Resume (Space or P)">Pause</button>
+      <button id="btnResetView" class="icon-btn" title="Reset Camera View">Center</button>
+      <button id="btnClear" class="icon-btn danger" title="Clear All Bodies (C)">Clear</button>
+    </div>
+  </header>
+
+  <aside class="hud-sidebar glass-panel" aria-label="Simulation controls">
+    <section class="panel-section">
+      <div class="section-title">Launch Tool</div>
+      <div class="tool-grid" id="toolSelector">
+        <button class="tool-btn" data-tool="asteroid" title="Lightweight rocky body">
+          <span class="swatch swatch-asteroid"></span>Asteroid
+        </button>
+        <button class="tool-btn active" data-tool="planet" title="Orbital planet">
+          <span class="swatch swatch-planet"></span>Planet
+        </button>
+        <button class="tool-btn" data-tool="giant" title="Heavy gas giant">
+          <span class="swatch swatch-giant"></span>Gas Giant
+        </button>
+        <button class="tool-btn" data-tool="star" title="Luminous star">
+          <span class="swatch swatch-star"></span>Star
+        </button>
+        <button class="tool-btn" data-tool="blackhole" title="Supermassive singularity">
+          <span class="swatch swatch-blackhole"></span>Black Hole
+        </button>
+        <button class="tool-btn" data-tool="pan" title="Pan & inspect camera">
+          <span class="swatch swatch-pan"></span>Pan / Inspect
+        </button>
+      </div>
+    </section>
+
+    <section class="panel-section">
+      <div class="section-title">Physics &amp; Visuals</div>
+
+      <label class="slider-row">
+        <span>Time Scale <strong id="valSpeed">1.0x</strong></span>
+        <input id="rangeSpeed" type="range" min="0.1" max="3.0" step="0.1" value="1.0" />
+      </label>
+
+      <label class="slider-row">
+        <span>Gravity (G) <strong id="valGravity">1.0x</strong></span>
+        <input id="rangeGravity" type="range" min="0.2" max="2.5" step="0.1" value="1.0" />
+      </label>
+
+      <label class="slider-row">
+        <span>Trail Length <strong id="valTrail">70</strong></span>
+        <input id="rangeTrail" type="range" min="0" max="160" step="10" value="70" />
+      </label>
+
+      <label class="select-row">
+        <span>Collisions</span>
+        <select id="selectCollision">
+          <option value="merge" selected>Merge + Sparks</option>
+          <option value="bounce">Elastic Bounce</option>
+          <option value="pass">Pass-Through</option>
+        </select>
+      </label>
+
+      <div class="toggle-list">
+        <label class="toggle-item">
+          <input id="chkGrid" type="checkbox" checked />
+          <span>Spacetime Curvature Grid (G)</span>
+        </label>
+        <label class="toggle-item">
+          <input id="chkVectors" type="checkbox" />
+          <span>Velocity Vectors (V)</span>
+        </label>
+        <label class="toggle-item">
+          <input id="chkAudio" type="checkbox" />
+          <span>Cosmic Ambient Synth (M)</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel-section">
+      <div class="section-title">Download &amp; Share</div>
+      <div class="export-grid">
+        <button id="btnSnapshot" class="action-btn">Download PNG</button>
+        <button id="btnExportJson" class="action-btn">Save .JSON</button>
+        <label class="action-btn file-label">
+          Load .JSON
+          <input id="fileImportJson" type="file" accept=".json,application/json" hidden />
+        </label>
+      </div>
+    </section>
+  </aside>
+
+  <div id="inspectorCard" class="inspector-card glass-panel hidden" aria-live="polite">
+    <div class="inspector-head">
+      <strong id="inspectorName">Body</strong>
+      <button id="btnCloseInspector" class="mini-close" title="Deselect">&times;</button>
+    </div>
+    <div class="inspector-meta" id="inspectorMeta"></div>
+    <div class="inspector-actions">
+      <button id="btnFollowBody" class="mini-btn">Follow Camera</button>
+      <button id="btnDeleteBody" class="mini-btn danger">Remove</button>
+    </div>
+  </div>
+
+  <div id="toastBanner" class="toast-banner glass-panel">
+    <span>Left-drag to slingshot bodies • Right-drag (or Space+drag) to pan • Wheel to zoom • Double-click a body to follow</span>
+    <button id="btnTogglePanel" class="mini-btn">Hide Panel</button>
+  </div>
+</body>
+</html>
